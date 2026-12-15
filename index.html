@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestión de Pauta Publicitaria — Secretaría de Comunicación y Prensa (Entre Ríos)</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --er-green: #0b6e4f;
+      --er-green-dark: #084c37;
+      --er-green-soft: #e6f4ef;
+      --er-teal: #0f766e;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --err-bg: #fee2e2;
+      --err-text: #991b1b;
+      --info-bg: #e0f2fe;
+      --info-text: #075985;
+      --purple-bg: #f3e8ff;
+      --purple-text: #6b21a8;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 40px;
+    }
+    .topbar {
+      background: linear-gradient(135deg, var(--er-green-dark), var(--er-green));
+      color: #fff;
+      padding: 18px 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .topbar h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+    .topbar p { font-size: 0.85rem; opacity: 0.9; margin-top: 2px; }
+    .sync-badge {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.3);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; display: inline-block; }
+
+    .container { max-width: 1440px; margin: 18px auto 0; padding: 0 20px; }
+
+    /* Update / Ingestion Control Panel */
+    .ingest-card {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .ingest-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .ingest-header h2 { font-size: 0.95rem; color: var(--er-green-dark); }
+    .mode-switch {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+      background: var(--surface-alt);
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-light);
+    }
+    .mode-switch label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: 600; }
+    .ingest-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .drop-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--er-green-soft);
+      color: var(--er-green-dark);
+      border: 1.5px dashed var(--er-green);
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .drop-btn:hover { background: #d1fae5; }
+    .drop-btn.upd {
+      background: var(--purple-bg);
+      color: var(--purple-text);
+      border-color: #9333ea;
+    }
+    .drop-btn.upd:hover { background: #e9d5ff; }
+    .drop-btn input { display: none; }
+    .btn {
+      background: var(--er-green);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn:hover { background: var(--er-green-dark); }
+    .btn.outline {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn.outline:hover { background: var(--surface-alt); border-color: var(--muted); }
+    .btn.danger {
+      background: var(--surface);
+      color: var(--err-text);
+      border: 1px solid #fecaca;
+    }
+    .btn.danger:hover { background: var(--err-bg); }
+
+    .toast {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      background: var(--info-bg);
+      color: var(--info-text);
+      border: 1px solid #bae6fd;
+      display: none;
+    }
+    .toast.show { display: block; }
+    .toast.error {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border-color: #fecaca;
+    }
+
+    /* KPIs */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .kpi .k-label { font-size: 0.74rem; text-transform: uppercase; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; }
+    .kpi .k-val { font-size: 1.6rem; font-weight: 800; color: var(--text); margin: 4px 0 2px; }
+    .kpi .k-sub { font-size: 0.78rem; color: var(--muted); }
+
+    /* Main workspace */
+    .workspace {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-light);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--er-green-soft);
+      color: var(--er-green-dark);
+      border-color: #a7f3d0;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 900px) { .filters { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px) { .filters { grid-template-columns: 1fr; } }
+    .filters input, .filters select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      background: var(--surface-alt);
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th {
+      text-align: left;
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px;
+      border-bottom: 2px solid var(--border-light);
+      white-space: nowrap;
+    }
+    td {
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--border-light);
+      vertical-align: top;
+    }
+    tr:hover td { background: #f8fafc; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .b-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .b-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .b-err { background: var(--err-bg); color: var(--err-text); }
+    .b-info { background: var(--info-bg); color: var(--info-text); }
+    .b-green { background: var(--er-green-soft); color: var(--er-green-dark); }
+    .b-purple { background: var(--purple-bg); color: var(--purple-text); }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
+    .subtext { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+
+    /* Provider Cards View */
+    .prov-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 500px) { .prov-grid { grid-template-columns: 1fr; } }
+    .p-card {
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      background: var(--surface);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .p-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-light);
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+    }
+    .p-media-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 9px 11px;
+      margin-top: 8px;
+    }
+    .p-media-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .diff-box {
+      font-size: 0.78rem;
+      background: var(--surface-alt);
+      border-left: 3px solid #9333ea;
+      padding: 6px 9px;
+      border-radius: 4px;
+      margin-top: 4px;
+    }
+    .prov-grid {
+      grid-template-columns: repeat(auto-fill, minmax(480px, 1fr));
+    }
+    .p-section {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px dashed var(--border-light);
+    }
+    .p-section-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .preinsc-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 0.81rem;
+    }
+    .preinsc-box.empty {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: var(--err-text);
+    }
+    .medio-group {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+    .medio-group-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .denom-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .fmt-list {
+      list-style: none;
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .fmt-row {
+      background: #fff;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 0.8rem;
+    }
+    .fmt-row-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .dup-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 0.71rem;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div>
+      <h1>Gestión y Visualización de Pauta Publicitaria — Mi Entre Ríos</h1>
+      <p>Secretaría de Comunicación y Prensa · Preinscripción (T19) + Actualización de Datos de Proveedores + Cotización (T20)</p>
+    </div>
+    <div class="sync-badge">
+      <span class="dot"></span>
+      <span id="lastUpdateText">Base local activa</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <!-- ACTUALIZACION DE BASES -->
+  <div class="ingest-card">
+    <div class="ingest-header">
+      <h2>Carga y Actualización de Documentos (Exportaciones de Mi Entre Ríos)</h2>
+      <div class="mode-switch">
+        <span>Modo Preinscripción / Cotización:</span>
+        <label><input type="radio" name="loadMode" value="merge" checked /> Actualizar y agregar nuevos (por ID)</label>
+        <label><input type="radio" name="loadMode" value="replace" /> Reemplazar base completa</label>
+      </div>
+    </div>
+    <div class="ingest-actions">
+      <label class="drop-btn">
+        1. Preinscripción (T19 .xlsx/.csv)
+        <input type="file" id="inProv" accept=".xlsx,.xls,.csv" />
+      </label>
+      <label class="drop-btn upd" title="Detecta el CUIT del proveedor en el trámite de actualización, reemplaza sus datos vigentes en el padrón y conserva historial">
+        2. Actualización de Datos (.xlsx/.csv)
+        <input type="file" id="inUpd" accept=".xlsx,.xls,.csv" />
+      </label>
+      <label class="drop-btn">
+        3. Cotización (T20 .xlsx/.csv)
+        <input type="file" id="inCot" accept=".xlsx,.xls,.csv" />
+      </label>
+      <button class="btn" id="btnExportCsv">Exportar Tabla Cruzada (.csv)</button>
+      <button class="btn outline" id="btnBackupJson">Descargar Respaldo (.json)</button>
+      <label class="btn outline" style="cursor:pointer;">
+        Restaurar Respaldo (.json)
+        <input type="file" id="inJson" accept=".json" style="display:none;" />
+      </label>
+      <button class="btn danger" id="btnReset">Restaurar datos de prueba</button>
+    </div>
+    <div id="toastMsg" class="toast"></div>
+  </div>
+
+  <!-- KPIS -->
+  <div class="kpis" id="kpiRow"></div>
+
+  <!-- WORKSPACE -->
+  <div class="workspace">
+    <div class="tabs">
+      <button class="tab active" data-tab="tabla">1. Tabla Relacional (Proveedor → Medio → Formato)</button>
+      <button class="tab" data-tab="fichas">2. Vista Agrupada por Proveedor</button>
+      <button class="tab" data-tab="padron">3. Padrón Vigente (T19 + Actualizaciones)</button>
+      <button class="tab" data-tab="historial">4. Historial de Actualizaciones de Datos</button>
+      <button class="tab" data-tab="auditoria">5. Auditoría de Carga</button>
+    </div>
+
+    <div class="filters">
+      <input type="text" id="fSearch" placeholder="Buscar por CUIT, proveedor, nombre de fantasía, denominación del medio o formato..." />
+      <select id="fMedio"><option value="">Todos los tipos de medio</option></select>
+      <select id="fMatch">
+        <option value="">Todos los vínculos CUIT</option>
+        <option value="MATCH">Vinculado con Padrón</option>
+        <option value="NO_MATCH">Sin registro en Padrón actual</option>
+        <option value="UPDATED">Solo proveedores con datos actualizados</option>
+      </select>
+      <select id="fEstado"><option value="">Todos los estados (Cotización)</option></select>
+    </div>
+
+    <div id="viewArea"></div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = "mi_er_pauta_db_v6";
+
+const DEFAULT_PROV = [
+  {"id": 77876, "cuit": "20169926035", "tipo_entidad": "Persona Humana", "nombre_legal": "Jose Alberto segovia", "nombre_fantasia": "NOTICIAS LA DERECHA", "estado": "Subsanación Necesaria", "provincia": "Entre Rios", "departamento": "Uruguay", "email": "noticiasladerecha@gmail.com", "telefono": "02901606210", "ultima_mod": "2026-12-04 11:20:58", "actualizado_por_tramite": null, "doc_titularidad": "constancia_vinculacion_la_derecha_noticias_jose_segovia.pdf", "doc_registro": "Media_Kit_La_Derecha_Noticias.pdf"},
+  {"id": 77328, "cuit": "23385143524", "tipo_entidad": "Persona Humana", "nombre_legal": "María Ailen Oleinizak Moyano", "nombre_fantasia": "Revista X-Más", "estado": "Subsanación Necesaria", "provincia": "Entre Ríos", "departamento": "Paraná", "email": "administracion@oleinizak.com.ar", "telefono": "3434065053", "ultima_mod": "2026-12-02 15:25:34", "actualizado_por_tramite": null, "doc_titularidad": "Nota X-Más.pdf", "doc_registro": "X-Mas Revista - Oleinizak.pdf"},
+  {"id": 76644, "cuit": "27365575644", "tipo_entidad": "Persona Humana", "nombre_legal": "Anghilante Paula Daiana", "nombre_fantasia": "FM PUENTE VICTORIA", "estado": "En Resolución", "provincia": "Entre Rios", "departamento": "Victoria", "email": "jmanghilante@gmail.com", "telefono": "3436610561", "ultima_mod": "2026-12-03 07:26:25", "actualizado_por_tramite": null, "doc_titularidad": "MI-ER-O24T19P76644-C344B285072.pdf", "doc_registro": "MI-ER-O24T19P76644-C353B285072.pdf"},
+  {"id": 76361, "cuit": "33999034999", "tipo_entidad": "Persona Jurídica", "nombre_legal": "MUNICIPALIDAD DE LUCAS GONZALEZ", "nombre_fantasia": "MUNICIPALIDAD DE LUCAS GONZALEZ", "estado": "Subsanación Necesaria", "provincia": "ENTRE RIOS", "departamento": "NOGOYA", "email": "compras@lucasgonzalez.gob.ar", "telefono": "3435618948", "ultima_mod": "2026-11-30 13:02:00", "actualizado_por_tramite": null, "doc_titularidad": "Constancia de Inscripción.pdf", "doc_registro": "Constancia de Inscripción.pdf"},
+  {"id": 76347, "cuit": "20390350660", "tipo_entidad": "Persona Humana", "nombre_legal": "Fernando Sebastian Brandolini", "nombre_fantasia": "Centro FM", "estado": "Subsanación Necesaria", "provincia": "Entre Ríos", "departamento": "Federal", "email": "fersbrando@gmail.com", "telefono": "+5493454432035", "ultima_mod": "2026-12-15 07:23:05", "actualizado_por_tramite": null, "doc_titularidad": "autorizacion-dominio-centrofm.pdf", "doc_registro": "MI-ER-O24T19P76347-C353B289651.pdf"},
+  {"id": 75023, "cuit": "27279196401", "tipo_entidad": "Persona Humana", "nombre_legal": "Carolina lopez", "nombre_fantasia": "", "estado": "En Resolución", "provincia": "Entre rios", "departamento": "Parana", "email": "carolinalopezlour@gmail.com", "telefono": "3436224405", "ultima_mod": "2026-11-25 08:53:30", "actualizado_por_tramite": null, "doc_titularidad": "IMG_20261124_212859651~2.jpg", "doc_registro": "Media Kit La Vida es Bella final.pdf"},
+  {"id": 73097, "cuit": "30719579708", "tipo_entidad": "Persona Jurídica", "nombre_legal": "CDCOP", "nombre_fantasia": "Grupo CDCOP", "estado": "Subsanación Necesaria", "provincia": "CABA", "departamento": "CABA", "email": "cdcop.info@gmail.com", "telefono": "1127724297", "ultima_mod": "2026-11-30 11:20:48", "actualizado_por_tramite": null, "doc_titularidad": "Constancias de dominio de los medios (17-11-2026).pdf", "doc_registro": "MI-ER-O24T19P73097-C353B272470.pdf"},
+  {"id": 72585, "cuit": "20115122941", "tipo_entidad": "Persona Humana", "nombre_legal": "CARLOS ALFREDO ROHR", "nombre_fantasia": "MULTIMEDIOS COLONIA AVELLANEDA", "estado": "En Resolución", "provincia": "ENTRE RIOS", "departamento": "PARANA", "email": "lu1jhncarlos@gmail.com", "telefono": "3435041545", "ultima_mod": "2026-11-27 08:30:01", "actualizado_por_tramite": null, "doc_titularidad": "TITULARIDAD FINAL.pdf", "doc_registro": "MI-ER-O24T19P72585-C353B270567.pdf"},
+  {"id": 72227, "cuit": "27311963878", "tipo_entidad": "Persona Humana", "nombre_legal": "Dana Olivera Taleb", "nombre_fantasia": "Danila", "estado": "Inscrito", "provincia": "Entre Ríos", "departamento": "Paraná", "email": "dcot_84@yahoo.com.ar", "telefono": "3434689678", "ultima_mod": "2026-11-15 21:38:01", "actualizado_por_tramite": null, "doc_titularidad": "MI-ER-O24T19P72227-C344B269157.pdf", "doc_registro": "MEDIAKIT-CON FIRMAS_0001.pdf"},
+  {"id": 71434, "cuit": "33719639599", "tipo_entidad": "Persona Jurídica", "nombre_legal": "HEMISFERIO MEDIA S.A", "nombre_fantasia": "HEMISFERIO MEDIA", "estado": "En Resolución", "provincia": "BUENOS AIRES", "departamento": "CABA", "email": "hemisferiomedia@gmail.com", "telefono": "1157034338", "ultima_mod": "2026-12-15 07:26:07", "actualizado_por_tramite": null, "doc_titularidad": "Dominio Web y Cesión de Derechos.pdf", "doc_registro": "MI-ER-O24T19P71434-C353B266455.pdf"},
+  {"id": 71321, "cuit": "23420710119", "tipo_entidad": "Persona Humana", "nombre_legal": "Marcos Rubén Acosta", "nombre_fantasia": "", "estado": "En Resolución", "provincia": "Entre Ríos", "departamento": "Gualeguay", "email": "sitiocero.com.ar@gmail.com", "telefono": "3444449269", "ultima_mod": "2026-11-19 12:31:35", "actualizado_por_tramite": null, "doc_titularidad": "MI-ER-O24T19P71321-C344B265392.pdf", "doc_registro": "Propuesta de espacios publicitarios.pdf"},
+  {"id": 69624, "cuit": "20277957958", "tipo_entidad": "Persona Humana", "nombre_legal": "WALTER DANIEL FELKER", "nombre_fantasia": "LA CIEN DE FEDERAL", "estado": "Inscrito", "provincia": "Entre Ríos", "departamento": "FEDERAL", "email": "silvilarocca@gmail.com", "telefono": "3454466311", "ultima_mod": "2026-12-01 10:34:48", "actualizado_por_tramite": null, "doc_titularidad": "boleto mas acta.pdf", "doc_registro": "MI-ER-O24T19P69624-C353B259399.pdf"},
+  {"id": 67312, "cuit": "30716890038", "tipo_entidad": "Persona Jurídica", "nombre_legal": "TRIPLE H SAS", "nombre_fantasia": "TRIPLEH SAS", "estado": "Inscrito", "provincia": "CORRIENTES", "departamento": "CORRIENTES", "email": "sairagane90@gmail.com", "telefono": "03794739768", "ultima_mod": "2026-11-15 21:42:06", "actualizado_por_tramite": null, "doc_titularidad": "MI-ER-O24T19P67312-C344B250540.pdf", "doc_registro": "MI-ER-O24T19P67312-C353B259165.pdf"},
+  {"id": 66112, "cuit": "30716880547", "tipo_entidad": "Persona Jurídica", "nombre_legal": "Prensa Digital S.A.", "nombre_fantasia": "eldiarioAR", "estado": "Subsanación Necesaria", "provincia": "Ciudad Autónoma de Buenos Aires", "departamento": "CABA", "email": "asanchez@eldiarioar.com", "telefono": "01168359452", "ultima_mod": "2026-12-10 07:45:06", "actualizado_por_tramite": null, "doc_titularidad": "IF-2026-45344557-APN-DNRDI#SLYT.pdf", "doc_registro": "MI-ER-O24T19P66112-C353B227601.pdf"},
+  {"id": 64591, "cuit": "20215454577", "tipo_entidad": "Persona Humana", "nombre_legal": "Lucas Maximiliano Beber", "nombre_fantasia": "", "estado": "Inscrito", "provincia": "Entre Ríos", "departamento": "Colón", "email": "lucas.beber@gmail.com", "telefono": "03447434007", "ultima_mod": "2026-11-15 21:43:46", "actualizado_por_tramite": null, "doc_titularidad": "MI-ER-O24T19P64591-C344B9841.pdf", "doc_registro": "Registro de Medio.pdf"},
+  {"id": 27613, "cuit": "30716356422", "tipo_entidad": "Persona Jurídica", "nombre_legal": "ASOCIACION CIVIL SIN FINES DE LUCRO ESPACIO ABIERTO NUNCA MENOS", "nombre_fantasia": "RADIO COMUNITARIA SAPUKAY", "estado": "Inscrito", "provincia": "ENTRE RIOS", "departamento": "COLON", "email": "radiocomunitariasapukay@gmail.com", "telefono": "3447500201", "ultima_mod": "2026-11-15 21:43:21", "actualizado_por_tramite": null, "doc_titularidad": "MI-ER-O24T19P27613-C344B201831.pdf", "doc_registro": "MI-ER-O24T19P27613-C353B201795.pdf"}
+];
+
+const DEFAULT_COT = [
+  {"id": 80065, "cuit": "20223050361", "presentante": "GEUNA NELSON ALEJANDRO (20223050361)", "estado": "En Revisión", "fecha_creacion": "15/12/2026 09:17", "ultima_mod": "2026-12-15 09:17:28", "tipo_producto": "Radio FM", "denominacion": "Radio Primitiva Diamante", "formato": "92.3 Mhz | Rotativa", "cobertura": "Entre Ríos Departamento Diamante", "tarifa": "$100 / seg", "detalle_extra": "Audiencia: Departamento Diamante y zona", "tarifario": "ACTUALIZACION DEL SEGUNDO.pdf"},
+  {"id": 80051, "cuit": "20364856106", "presentante": "SCHMIDT GONZALO EXEQUIEL (20364856106)", "estado": "En Revisión", "fecha_creacion": "15/12/2026 08:30", "ultima_mod": "2026-12-15 08:30:57", "tipo_producto": "Sitio Web", "denominacion": "Informe Litoral", "formato": "Banner | 300x300 (Home)", "cobertura": "informelitoral.com.ar", "tarifa": "260.000,00 mensuales", "detalle_extra": "Tráfico mensual: 90.000", "tarifario": "propuesta-auspicio-gobierno-er-informe-litoral-2027.pdf"},
+  {"id": 80021, "cuit": "27146490447", "presentante": "FOLMER ANALIA BEATRIZ (27146490447)", "estado": "En Revisión", "fecha_creacion": "14/12/2026 22:29", "ultima_mod": "2026-12-14 22:29:16", "tipo_producto": "Sitio Web", "denominacion": "Al Dia Entre Ríos", "formato": "Banner | 300x250 (Sidebar)", "cobertura": "www.aldiaentrerios.com.ar", "tarifa": "$11.700 diarios", "detalle_extra": "Tráfico mensual: 12.000 visitas", "tarifario": "Solicitudes Banner unificado.pdf"},
+  {"id": 80014, "cuit": "20171676402", "presentante": "ALBORNOZ RAUL RICARDO (20171676402)", "estado": "En Revisión", "fecha_creacion": "14/12/2026 21:00", "ultima_mod": "2026-12-14 21:00:11", "tipo_producto": "Radio AM", "denominacion": "ALBORNOZ RAUL RICARDO", "formato": "99.3 | Tarde", "cobertura": "ENTRE RIOS - PARANA", "tarifa": "$2333 / seg", "detalle_extra": "12 Salidas / Mes (3 cada sábado)", "tarifario": "Grilla 6244 11 2026.pdf"},
+  {"id": 80012, "cuit": "20171676402", "presentante": "ALBORNOZ RAUL RICARDO (20171676402)", "estado": "En Revisión", "fecha_creacion": "14/12/2026 20:58", "ultima_mod": "2026-12-14 20:58:25", "tipo_producto": "Radio FM", "denominacion": "ALBORNOZ RAUL RICARDO", "formato": "99.3 | Tarde", "cobertura": "ENTRE RIOS - PARANA", "tarifa": "$2333 / seg", "detalle_extra": "12 Salidas / Mes (3 cada sábado)", "tarifario": "Grilla 5659 11 2026.pdf"},
+  {"id": 79924, "cuit": "20160484188", "presentante": "RUBERTO MIGUEL EUGENIO (20160484188)", "estado": "En Revisión", "fecha_creacion": "14/12/2026 16:04", "ultima_mod": "2026-12-14 16:04:17", "tipo_producto": "Sitio Web", "denominacion": "www.campoenaccion.com", "formato": "Banner | 300x250 (Home)", "cobertura": "https://www.campoenaccion.com/", "tarifa": "$ 337.500 (mensual)", "detalle_extra": "Tráfico: 4.366 mensuales (Google Analytics)", "tarifario": "Propuesta Vialidad Provincial - 2027.pdf"},
+  {"id": 79819, "cuit": "27261880968", "presentante": "CAZARRE MARIELA ANDREA (27261880968)", "estado": "En Revisión", "fecha_creacion": "14/12/2026 10:56", "ultima_mod": "2026-12-15 08:57:48", "tipo_producto": "Sitio Web", "denominacion": "www.realnoticias.com.ar", "formato": "Banner | 300x250 (Home)", "cobertura": "https://www.realnoticias.com.ar/", "tarifa": "$750.000 por mes", "detalle_extra": "Tráfico mensual: 20.000", "tarifario": "nota secretaria.pdf"},
+  {"id": 79777, "cuit": "20160484188", "presentante": "RUBERTO MIGUEL EUGENIO (20160484188)", "estado": "En Revisión", "fecha_creacion": "14/12/2026 09:32", "ultima_mod": "2026-12-14 09:32:43", "tipo_producto": "TV Cable", "denominacion": "CAMPO EN ACCIÓN en AET", "formato": "Prime Time, Tarde", "cobertura": "Provincia de Entre Ríos", "tarifa": "$4760 / seg", "detalle_extra": "Red AET: 71 empresas TV Cable + 30 canales", "tarifario": "Kneeteman - 2027.pdf"},
+  {"id": 71248, "cuit": "20231906682", "presentante": "BADARACCO CARLOS FRANCISCO (20231906682)", "estado": "En Revisión", "fecha_creacion": "10/11/2026 09:23", "ultima_mod": "2026-12-14 18:54:24", "tipo_producto": "Productora de Contenidos", "denominacion": "Adictos a la Noticia", "formato": "Programa en: Vorterix litoral", "cobertura": "Nacional y regional", "tarifa": "Mensual 300.000 pesos", "detalle_extra": "Jueves de 12.30 a 14.30hs | Temática: Magazine", "tarifario": "Documento de Carlos Badaracco.pdf"},
+  {"id": 61778, "cuit": "20109483037", "presentante": "LAZO MANUEL ALBERTO (20109483037)", "estado": "En Revisión", "fecha_creacion": "05/10/2026 17:40", "ultima_mod": "2026-12-14 12:09:01", "tipo_producto": "Radio AM", "denominacion": "LT 41 AM 660 LA VOZ DEL SUR ENTRERRIANO", "formato": "AM 660 | Tarde", "cobertura": "ENTRE RIOS, GUALEGUAYCHU", "tarifa": "$600000 / seg", "detalle_extra": "Audiencia estimada: 450000", "tarifario": "MI-ER-O24T20P61778-C435B230528.pdf"},
+  {"id": 47485, "cuit": "20210486551", "presentante": "CHURRUARIN PABLO IGNACIO (20210486551)", "estado": "Aprobado", "fecha_creacion": "03/08/2026 11:50", "ultima_mod": "2026-12-14 11:59:59", "tipo_producto": "Sitio Web", "denominacion": "INFO24/7", "formato": "Banner | ver tarifario adjunto (Sidebar)", "cobertura": "www.info247.com.ar", "tarifa": "ver tarifario adjunto", "detalle_extra": "Tráfico: todas las visitas y vistas mensuales", "tarifario": "COTIZACIÓN DE ESPACIOS.pdf"}
+];
+
+let state = {
+  prov: [],
+  cot: [],
+  updatesLog: [],
+  updatedAt: "Datos iniciales de prueba"
+};
+
+let currentTab = "tabla";
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed.prov) && Array.isArray(parsed.cot)) {
+        state = {
+          prov: parsed.prov,
+          cot: parsed.cot,
+          updatesLog: Array.isArray(parsed.updatesLog) ? parsed.updatesLog : [],
+          updatedAt: parsed.updatedAt || "Base local"
+        };
+        return;
+      }
+    }
+  } catch (e) { console.warn("No se pudo leer localStorage:", e); }
+  state = {
+    prov: JSON.parse(JSON.stringify(DEFAULT_PROV)),
+    cot: JSON.parse(JSON.stringify(DEFAULT_COT)),
+    updatesLog: [],
+    updatedAt: "Datos iniciales de prueba"
+  };
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    showToast("Aviso: el navegador bloqueó el guardado automático local, pero podés descargar el respaldo .json.");
+  }
+  document.getElementById("lastUpdateText").textContent =
+    `Guardado local · ${state.prov.length} prov. / ${state.cot.length} cotiz. / ${state.updatesLog.length} actualiz. (${state.updatedAt})`;
+}
+
+function showToast(msg, isError = false) {
+  const el = document.getElementById("toastMsg");
+  el.textContent = msg;
+  el.classList.toggle("error", Boolean(isError));
+  el.classList.add("show");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove("show"), 12000);
+}
+
+function cleanCuit(val) {
+  if (!val) return "";
+  const m = String(val).match(/(\d{2}[-\s]?\d{8}[-\s]?\d)/);
+  return m ? m[1].replace(/\D/g, "") : String(val).replace(/\D/g, "");
+}
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function normalizeHeader(str) {
+  return String(str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+function buildColFinder(headerRow, subHeaderRow) {
+  const combined = headerRow.map((h, idx) => {
+    const a = normalizeHeader(h);
+    const b = normalizeHeader(subHeaderRow && subHeaderRow[idx]);
+    return `${a} ${b}`.trim();
+  });
+  return function findCol(patterns, fallbackIdx = -1) {
+    for (const pat of patterns) {
+      const idx = combined.findIndex(txt => pat.test(txt));
+      if (idx !== -1) return idx;
+    }
+    return fallbackIdx;
+  };
+}
+
+function parseCsvFallback(text) {
+  const firstLine = text.split(/\r?\n/)[0] || "";
+  const sep = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ";" : ",";
+  const rows = [];
+  let row = [];
+  let cur = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        cur += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cur += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === sep) {
+        row.push(cur);
+        cur = "";
+      } else if (ch === "\n") {
+        row.push(cur);
+        rows.push(row);
+        row = [];
+        cur = "";
+      } else if (ch !== "\r") {
+        cur += ch;
+      }
+    }
+  }
+  if (cur.length > 0 || row.length > 0) {
+    row.push(cur);
+    rows.push(row);
+  }
+  return rows;
+}
+
+function parseProviderRow(r, colFinder, idxMap) {
+  const idxTipo = colFinder([/tipo de persona/, /tipo de entidad/, /personeria/], 7);
+  const idxRazon = colFinder([/razon social/, /denominacion social/, /nombre de la empresa/], 16);
+  const idxNombre = colFinder([/nombre y apellido/, /apellido y nombre/, /nombre completo/, /^nombre/], 11);
+  const idxFantasia = colFinder([/nombre de fantasia/, /fantasia/, /nombre comercial/], 22);
+  const idxCuit1 = colFinder([/cuit.*proveedor/, /cuit.*empresa/, /cuit.*juridica/, /^cuit$/], 17);
+  const idxCuit2 = colFinder([/cuit.*humana/, /cuil/, /cuit/], 54);
+  const idxProv = colFinder([/^provincia/, /provincia/], 32);
+  const idxDepto = colFinder([/^departamento/, /departamento/, /localidad/], 33);
+  const idxEmail = colFinder([/correo/, /e-?mail/, /mail/], 14);
+  const idxTel = colFinder([/telefono/, /celular/, /contacto/], 15);
+  const idxCbu = colFinder([/\bcbu\b/, /\balias\b/, /cuenta bancaria/], -1);
+  const idxDomicilio = colFinder([/domicilio/, /direccion/, /calle/], -1);
+
+  const idVal = r[idxMap.id];
+  const presVal = idxMap.presentante >= 0 ? r[idxMap.presentante] : "";
+  const estVal = idxMap.estado >= 0 ? r[idxMap.estado] : "";
+  const modVal = idxMap.ultimaMod >= 0 ? r[idxMap.ultimaMod] : "";
+
+  const tipoEnt = idxTipo >= 0 ? String(r[idxTipo] || "").trim() : "";
+  const razonVal = idxRazon >= 0 ? String(r[idxRazon] || "").trim() : "";
+  const nombreVal = idxNombre >= 0 ? String(r[idxNombre] || "").trim() : "";
+  const fantasiaVal = idxFantasia >= 0 ? String(r[idxFantasia] || "").trim() : "";
+  const presentanteRaw = String(presVal || "").trim();
+  const presentanteClean = presentanteRaw.replace(/\(\d+\)/g, "").trim();
+
+  let nomLegal = "";
+  if (tipoEnt.toLowerCase().includes("jur")) {
+    nomLegal = razonVal || fantasiaVal || nombreVal || presentanteClean;
+  } else if (tipoEnt.toLowerCase().includes("hum")) {
+    nomLegal = nombreVal || razonVal || presentanteClean;
+  } else {
+    nomLegal = razonVal || nombreVal || fantasiaVal || presentanteClean;
+  }
+
+  let cuit =
+    (idxCuit1 >= 0 ? cleanCuit(r[idxCuit1]) : "") ||
+    (idxCuit2 >= 0 ? cleanCuit(r[idxCuit2]) : "") ||
+    cleanCuit(r[17]) ||
+    cleanCuit(r[54]) ||
+    cleanCuit(presentanteRaw);
+
+  if (!cuit) {
+    for (const cell of r) {
+      const m = String(cell || "").match(/\b(20|23|24|27|30|33|34)[-\s]?\d{8}[-\s]?\d\b/);
+      if (m) {
+        cuit = cleanCuit(m[0]);
+        break;
+      }
+    }
+  }
+
+  return {
+    id: Number(idVal) || String(idVal).trim(),
+    cuit,
+    presentante: presentanteRaw,
+    tipo_entidad: tipoEnt || (cuit.startsWith("30") || cuit.startsWith("33") ? "Persona Jurídica" : "Persona Humana"),
+    nombre_legal: nomLegal,
+    nombre_fantasia: fantasiaVal,
+    estado: String(estVal || "").trim(),
+    provincia: idxProv >= 0 ? String(r[idxProv] || "").trim() : "",
+    departamento: idxDepto >= 0 ? String(r[idxDepto] || "").trim() : "",
+    email: idxEmail >= 0 ? String(r[idxEmail] || "").trim() : "",
+    telefono: idxTel >= 0 ? String(r[idxTel] || "").trim() : "",
+    domicilio: idxDomicilio >= 0 ? String(r[idxDomicilio] || "").trim() : "",
+    cbu: idxCbu >= 0 ? String(r[idxCbu] || "").trim() : "",
+    doc_titularidad: String(r[80] || "").trim(),
+    doc_registro: String(r[89] || "").trim(),
+    ultima_mod: String(modVal || "").trim()
+  };
+}
+
+function getEnrichedCotizaciones() {
+  const provByCuit = new Map();
+  state.prov.forEach(p => {
+    const c = cleanCuit(p.cuit);
+    if (!c) return;
+    if (!provByCuit.has(c)) provByCuit.set(c, []);
+    provByCuit.get(c).push(p);
+  });
+
+  return state.cot.map(c => {
+    const cuit = cleanCuit(c.cuit);
+    const matches = provByCuit.get(cuit) || [];
+    const provMatch =
+      matches.find(m => m.actualizado_por_tramite) ||
+      matches.find(m => String(m.estado).toLowerCase().includes("inscrito")) ||
+      matches[0] ||
+      null;
+    const isMatched = Boolean(provMatch);
+
+    const issues = [];
+    if (!isMatched) issues.push("CUIT sin registro en la base de Proveedores cargada");
+    const presU = String(c.presentante || "").toUpperCase();
+    const denomU = String(c.denominacion || "").trim().toUpperCase();
+    if (denomU.length > 5 && presU.includes(denomU)) {
+      issues.push("Denominación del medio repite el nombre del presentante");
+    }
+    if (/ver tarifario/i.test(String(c.formato || "")) || /ver tarifario/i.test(String(c.tarifa || ""))) {
+      issues.push("Formato/tarifa remitido a PDF ('ver tarifario adjunto')");
+    }
+    if (!String(c.denominacion || "").trim()) issues.push("Falta denominación específica");
+
+    return {
+      ...c,
+      cuit,
+      isMatched,
+      isUpdated: Boolean(provMatch && provMatch.actualizado_por_tramite),
+      updInfo: provMatch ? provMatch.actualizado_por_tramite : null,
+      prov_id: provMatch ? provMatch.id : null,
+      prov_estado: provMatch ? provMatch.estado : "Sin registro en Padrón",
+      prov_nombre: provMatch ? provMatch.nombre_legal : c.presentante.replace(/\(\d+\)/g, "").trim(),
+      prov_fantasia: provMatch ? (provMatch.nombre_fantasia || "") : "",
+      prov_tipo: provMatch ? provMatch.tipo_entidad : "",
+      prov_ubicacion: provMatch ? [provMatch.departamento, provMatch.provincia].filter(Boolean).join(", ") : "",
+      issues
+    };
+  });
+}
+
+function renderKpis(enriched) {
+  const inscritos = state.prov.filter(p => String(p.estado).toLowerCase().includes("inscrito")).length;
+  const actualizados = state.prov.filter(p => Boolean(p.actualizado_por_tramite)).length;
+  const matched = enriched.filter(x => x.isMatched).length;
+  const conAlertas = enriched.filter(x => x.issues.length > 0).length;
+
+  document.getElementById("kpiRow").innerHTML = `
+    <div class="kpi">
+      <div class="k-label">Padrón de Proveedores</div>
+      <div class="k-val">${state.prov.length}</div>
+      <div class="k-sub">${inscritos} inscritos · ${actualizados} con datos actualizados</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Actualizaciones Procesadas</div>
+      <div class="k-val">${state.updatesLog.length}</div>
+      <div class="k-sub">Reemplazos aplicados por CUIT</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Medios / Cotizaciones (T20)</div>
+      <div class="k-val">${enriched.length}</div>
+      <div class="k-sub">${matched} vinculados con el padrón</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Alertas de Carga</div>
+      <div class="k-val">${conAlertas}</div>
+      <div class="k-sub">Campos incompletos o sin cruce</div>
+    </div>
+  `;
+}
+
+function syncFilters(enriched) {
+  const selMedio = document.getElementById("fMedio");
+  const prevMedio = selMedio.value;
+  const medios = [...new Set(enriched.map(x => x.tipo_producto).filter(Boolean))].sort();
+  selMedio.innerHTML = '<option value="">Todos los tipos de medio</option>' +
+    medios.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+  selMedio.value = prevMedio;
+
+  const selEst = document.getElementById("fEstado");
+  const prevEst = selEst.value;
+  const estados = [...new Set(enriched.map(x => x.estado).filter(Boolean))].sort();
+  selEst.innerHTML = '<option value="">Todos los estados (Cotización)</option>' +
+    estados.map(e => `<option value="${escapeHtml(e)}">${escapeHtml(e)}</option>`).join("");
+  selEst.value = prevEst;
+}
+
+function applyFilters(enriched) {
+  const q = document.getElementById("fSearch").value.trim().toLowerCase();
+  const medio = document.getElementById("fMedio").value;
+  const match = document.getElementById("fMatch").value;
+  const est = document.getElementById("fEstado").value;
+
+  return enriched.filter(r => {
+    if (medio && r.tipo_producto !== medio) return false;
+    if (match === "MATCH" && !r.isMatched) return false;
+    if (match === "NO_MATCH" && r.isMatched) return false;
+    if (match === "UPDATED" && !r.isUpdated) return false;
+    if (est && r.estado !== est) return false;
+    if (q) {
+      const blob = [
+        r.cuit, r.presentante, r.prov_nombre, r.prov_fantasia,
+        r.tipo_producto, r.denominacion, r.formato, r.cobertura, r.tarifa, r.detalle_extra
+      ].join(" ").toLowerCase();
+      if (!blob.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function render() {
+  const enriched = getEnrichedCotizaciones();
+  renderKpis(enriched);
+  syncFilters(enriched);
+  const rows = applyFilters(enriched);
+  const view = document.getElementById("viewArea");
+
+  if (currentTab === "tabla") {
+    if (!rows.length) {
+      view.innerHTML = '<p class="subtext" style="padding:20px 0;">No hay registros que coincidan con los filtros seleccionados.</p>';
+      return;
+    }
+    view.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>CUIT</th>
+              <th>Proveedor Vigente</th>
+              <th>Estado Padrón</th>
+              <th>Medio (Tipo)</th>
+              <th>Denominación Específica del Medio</th>
+              <th>Formato y Nombre / Especificación</th>
+              <th>Tarifa / Cobertura</th>
+              <th>Cotización T20</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr>
+                <td class="mono">${escapeHtml(r.cuit)}</td>
+                <td>
+                  <strong>${escapeHtml(r.prov_nombre)}</strong>
+                  ${r.isUpdated ? `<div><span class="badge b-purple" title="Actualizado mediante trámite #${escapeHtml(r.updInfo.tramite_id)}">Datos actualizados (Trám. #${escapeHtml(r.updInfo.tramite_id)})</span></div>` : ""}
+                  ${r.prov_fantasia ? `<div class="subtext">Fantasía: ${escapeHtml(r.prov_fantasia)}</div>` : `<div class="subtext">Presentante: ${escapeHtml(r.presentante)}</div>`}
+                  ${r.prov_ubicacion ? `<div class="subtext">${escapeHtml(r.prov_ubicacion)}</div>` : ""}
+                </td>
+                <td>
+                  <span class="badge ${r.prov_estado.toLowerCase().includes("inscrito") ? "b-ok" : (r.isMatched ? "b-warn" : "b-err")}">
+                    ${escapeHtml(r.prov_estado)}
+                  </span>
+                  ${r.prov_id ? `<div class="subtext mono">T19 #${r.prov_id}</div>` : ""}
+                </td>
+                <td><span class="badge b-green">${escapeHtml(r.tipo_producto)}</span></td>
+                <td>
+                  <strong>${escapeHtml(r.denominacion || "(Sin denominación)")}</strong>
+                  ${r.detalle_extra ? `<div class="subtext">${escapeHtml(r.detalle_extra)}</div>` : ""}
+                </td>
+                <td>
+                  <strong>${escapeHtml(r.formato || "(Sin formato)")}</strong>
+                  ${r.tarifario ? `<div class="subtext">Adjunto: ${escapeHtml(r.tarifario)}</div>` : ""}
+                </td>
+                <td>
+                  <div>${escapeHtml(r.tarifa || "-")}</div>
+                  <div class="subtext">${escapeHtml(r.cobertura || "")}</div>
+                </td>
+                <td>
+                  <span class="mono">#${r.id}</span>
+                  <span class="badge ${r.estado === "Aprobado" ? "b-ok" : "b-warn"}">${escapeHtml(r.estado)}</span>
+                  <div class="subtext">${escapeHtml(r.fecha_creacion || "")}</div>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else if (currentTab === "fichas") {
+    // Normalizador profundo para detectar denominaciones equivalentes aunque cambie orden, mayúsculas, www, https, // o "Y"
+    const normKey = (str) => String(str || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/^https?:\/\//, "")
+      .replace(/^www\./, "")
+      .replace(/\/$/, "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    // Separa combos declarados en una misma celda (ej. "margendelmundo.com.ar // hipercritico.com" o "www.hipercritico.com Y www.margendelmundo.com.ar")
+    const splitAtomicMedia = (rawStr) => {
+      const s = String(rawStr || "").trim();
+      if (!s || s === "(Sin denominación)") return [];
+      // Separadores explícitos: "//", " / ", " ; ", " | ", o " y " / " Y " entre dominios o nombres compuestos
+      let parts = s.split(/\s*\/\/\s*|\s+;\s+|\s+\|\s+|\s+[yY]\s+(?=(?:www\.|https?:\/\/|[a-z0-9-]+\.[a-z]{2,}|[A-ZÁÉÍÓÚÑ]))/);
+      return parts
+        .map(p => p.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "").trim())
+        .filter(Boolean);
+    };
+
+    const q = document.getElementById("fSearch").value.trim().toLowerCase();
+    const medioFilter = document.getElementById("fMedio").value;
+    const matchFilter = document.getElementById("fMatch").value;
+    const estFilter = document.getElementById("fEstado").value;
+    const hasCotActiveFilter = Boolean(medioFilter || estFilter);
+
+    const groups = new Map();
+
+    // 1) Proveedores desde Padrón (T19 + Actualizaciones)
+    if (!hasCotActiveFilter && matchFilter !== "NO_MATCH") {
+      state.prov.forEach(p => {
+        const c = cleanCuit(p.cuit);
+        const key = c || `PROV-${p.id}`;
+        if (matchFilter === "UPDATED" && !p.actualizado_por_tramite) return;
+        if (!groups.has(key)) {
+          groups.set(key, {
+            cuit: c,
+            nombre: p.nombre_legal,
+            fantasia: p.nombre_fantasia || "",
+            fantasiasList: p.nombre_fantasia ? [p.nombre_fantasia] : [],
+            tipoEntidad: p.tipo_entidad || "",
+            estadoT19: p.estado || "En Padrón",
+            provId: p.id,
+            docTitularidad: p.doc_titularidad || "",
+            docRegistro: p.doc_registro || "",
+            isMatched: true,
+            isUpdated: Boolean(p.actualizado_por_tramite),
+            updInfo: p.actualizado_por_tramite || null,
+            ubicacion: [p.departamento, p.provincia].filter(Boolean).join(", "),
+            contacto: [p.email, p.telefono].filter(Boolean).join(" · "),
+            rawCots: []
+          });
+        } else {
+          const g = groups.get(key);
+          if (p.nombre_fantasia && !g.fantasiasList.includes(p.nombre_fantasia)) {
+            g.fantasiasList.push(p.nombre_fantasia);
+          }
+          if (!g.fantasia && p.nombre_fantasia) g.fantasia = p.nombre_fantasia;
+          if (!g.docTitularidad && p.doc_titularidad) g.docTitularidad = p.doc_titularidad;
+          if (!g.docRegistro && p.doc_registro) g.docRegistro = p.doc_registro;
+          if (String(p.estado).toLowerCase().includes("inscrito")) {
+            g.estadoT19 = p.estado;
+            g.provId = p.id;
+          }
+        }
+      });
+    }
+
+    // 2) Cotizaciones (T20) ya filtradas
+    rows.forEach(r => {
+      const key = r.cuit || r.presentante;
+      if (!groups.has(key)) {
+        const pObj = state.prov.find(p => cleanCuit(p.cuit) === r.cuit);
+        groups.set(key, {
+          cuit: r.cuit,
+          nombre: r.prov_nombre,
+          fantasia: r.prov_fantasia || "",
+          fantasiasList: r.prov_fantasia ? [r.prov_fantasia] : [],
+          tipoEntidad: r.prov_tipo || "",
+          estadoT19: r.prov_estado,
+          provId: r.prov_id,
+          docTitularidad: pObj ? (pObj.doc_titularidad || "") : "",
+          docRegistro: pObj ? (pObj.doc_registro || "") : "",
+          isMatched: r.isMatched,
+          isUpdated: r.isUpdated,
+          updInfo: r.updInfo,
+          ubicacion: r.prov_ubicacion,
+          contacto: pObj ? [pObj.email, pObj.telefono].filter(Boolean).join(" · ") : "",
+          rawCots: []
+        });
+      }
+      groups.get(key).rawCots.push(r);
+    });
+
+    // 3) Procesar cada proveedor:
+    //    A) Inventario Único de Medios Propios Declarados (T19 + T20 desglosados y sin repetición)
+    //    B) Historial de Cotizaciones T20 agrupado por presentación
+    const providerCards = [...groups.values()].filter(g => {
+      if (hasCotActiveFilter && g.rawCots.length === 0) return false;
+      if (matchFilter === "MATCH" && !g.isMatched) return false;
+      if (matchFilter === "NO_MATCH" && g.isMatched) return false;
+      if (matchFilter === "UPDATED" && !g.isUpdated) return false;
+      if (q) {
+        const blob = [
+          g.cuit, g.nombre, g.fantasia, g.estadoT19, g.ubicacion, g.docTitularidad, g.docRegistro,
+          ...g.rawCots.map(c => [c.tipo_producto, c.denominacion, c.formato, c.cobertura, c.tarifa].join(" "))
+        ].join(" ").toLowerCase();
+        if (!blob.includes(q)) return false;
+      }
+      return true;
+    }).map(g => {
+      const presNorm = normKey(g.nombre);
+
+      // --- A) INVENTARIO ÚNICO DE MEDIOS DECLARADOS (SIN REPETICIÓN) ---
+      const inventarioMap = new Map();
+      const addInventarioItem = (rawNombre, tipoMedio, origenLabel) => {
+        const atomics = splitAtomicMedia(rawNombre);
+        const candidates = atomics.length ? atomics : (String(rawNombre || "").trim() ? [String(rawNombre).trim()] : []);
+        candidates.forEach(cand => {
+          const nk = normKey(cand);
+          if (!nk || nk === "(sin denominacion)") return;
+          // Ignorar si cargó su propio nombre personal como denominación
+          if (nk.length > 5 && (presNorm === nk || presNorm.includes(nk))) return;
+
+          if (!inventarioMap.has(nk)) {
+            inventarioMap.set(nk, {
+              nombre: cand,
+              tipos: new Set(),
+              origenes: new Set(),
+              menciones: 0
+            });
+          }
+          const entry = inventarioMap.get(nk);
+          if (tipoMedio) entry.tipos.add(tipoMedio);
+          if (origenLabel) entry.origenes.add(origenLabel);
+          entry.menciones += 1;
+        });
+      };
+
+      // Sumar desde Preinscripción T19
+      g.fantasiasList.forEach(f => addInventarioItem(f, "Preinscripción", "T19"));
+
+      // Sumar desde cada Cotización T20 (desglosando combos "//" o "y")
+      g.rawCots.forEach(c => {
+        addInventarioItem(c.denominacion, c.tipo_producto || "Medio", "T20");
+      });
+
+      const inventarioUnico = [...inventarioMap.values()].map(it => {
+        const tiposArr = [...it.tipos].filter(t => t !== "Preinscripción");
+        return {
+          nombre: it.nombre,
+          tipoTexto: tiposArr.length ? tiposArr.join(" / ") : "Declarado en T19",
+          origenTexto: [...it.origenes].join(" + "),
+          menciones: it.menciones
+        };
+      });
+
+      // --- B) AGRUPACIÓN DE COTIZACIONES (T20) ---
+      const mediaMap = new Map();
+      let totalCotizaciones = g.rawCots.length;
+
+      g.rawCots.forEach(c => {
+        const tipo = String(c.tipo_producto || "Sin especificar").trim();
+        const denomRaw = String(c.denominacion || "(Sin denominación)").trim();
+        // Normalizamos orden de tokens si es un combo con "//" o " y " para detectar combos invertidos (ej. "A // B" == "B y A")
+        const atomics = splitAtomicMedia(denomRaw).map(normKey).sort();
+        const denomNorm = atomics.length > 1 ? atomics.join(" + ") : normKey(denomRaw);
+        const medioKey = `${normKey(tipo)}||${denomNorm}`;
+
+        if (!mediaMap.has(medioKey)) {
+          mediaMap.set(medioKey, {
+            tipo_producto: tipo,
+            denominacion: denomRaw,
+            formatosMap: new Map(),
+            coberturas: new Set(),
+            cotIds: []
+          });
+        }
+        const mEntry = mediaMap.get(medioKey);
+        mEntry.cotIds.push(c.id);
+        if (c.cobertura) mEntry.coberturas.add(String(c.cobertura).trim());
+
+        const fmtRaw = String(c.formato || "(Sin formato especificado)").trim();
+        const tarifaRaw = String(c.tarifa || "").trim();
+        const fmtKey = `${normKey(fmtRaw)}||${normKey(tarifaRaw)}`;
+
+        if (!mEntry.formatosMap.has(fmtKey)) {
+          mEntry.formatosMap.set(fmtKey, {
+            formato: fmtRaw,
+            tarifa: tarifaRaw,
+            detalle: String(c.detalle_extra || "").trim(),
+            tarifario: String(c.tarifario || "").trim(),
+            occurrences: []
+          });
+        }
+        mEntry.formatosMap.get(fmtKey).occurrences.push({
+          id: c.id,
+          estado: c.estado,
+          fecha: c.fecha_creacion
+        });
+      });
+
+      const mediosUnicos = [...mediaMap.values()].map(m => ({
+        ...m,
+        formatosUnicos: [...m.formatosMap.values()],
+        coberturaTexto: [...m.coberturas].join(" · ")
+      }));
+
+      const fantNorm = normKey(g.fantasia);
+      const coincidenciasPreinscCot = fantNorm
+        ? mediosUnicos.filter(m => {
+            const dn = normKey(m.denominacion);
+            return dn && (dn.includes(fantNorm) || fantNorm.includes(dn));
+          })
+        : [];
+
+      const duplicadosOmitidos = totalCotizaciones - mediosUnicos.reduce((acc, m) => acc + m.formatosUnicos.length, 0);
+
+      return {
+        ...g,
+        inventarioUnico,
+        mediosUnicos,
+        totalCotizaciones,
+        duplicadosOmitidos,
+        coincidenciasPreinscCot
+      };
+    });
+
+    providerCards.sort((a, b) => (b.mediosUnicos.length - a.mediosUnicos.length) || a.nombre.localeCompare(b.nombre));
+
+    if (!providerCards.length) {
+      view.innerHTML = '<p class="subtext" style="padding:20px 0;">No hay proveedores para mostrar con los filtros actuales.</p>';
+      return;
+    }
+
+    view.innerHTML = `
+      <div class="prov-grid">
+        ${providerCards.map(g => {
+          const repetidoConPresentante = g.mediosUnicos.some(m => {
+            const pn = normKey(g.nombre);
+            const dn = normKey(m.denominacion);
+            return dn.length > 5 && pn.includes(dn);
+          });
+
+          return `
+          <div class="p-card">
+            <div class="p-card-head">
+              <div>
+                <strong>${escapeHtml(g.nombre)}</strong>
+                ${g.isUpdated ? `<div style="margin-top:3px;"><span class="badge b-purple">Actualizado · Trámite #${escapeHtml(g.updInfo.tramite_id)}</span></div>` : ""}
+                <div class="subtext mono">CUIT: ${escapeHtml(g.cuit || "Sin CUIT")} ${g.tipoEntidad ? `· ${escapeHtml(g.tipoEntidad)}` : ""}</div>
+                ${g.ubicacion ? `<div class="subtext">${escapeHtml(g.ubicacion)}${g.contacto ? ` · ${escapeHtml(g.contacto)}` : ""}</div>` : ""}
+              </div>
+              <span class="badge ${g.estadoT19.toLowerCase().includes("inscrito") ? "b-ok" : (g.isMatched ? "b-warn" : "b-err")}">
+                ${escapeHtml(g.estadoT19)}
+              </span>
+            </div>
+
+            <!-- BLOQUE 1: INVENTARIO DE MEDIOS PROPIOS DECLARADOS (SIN REPETICIÓN) -->
+            <div class="p-section" style="margin-top:0; padding-top:0; border-top:none;">
+              <div class="p-section-title">
+                <span>1. Medios propios declarados (Sin repetición)</span>
+                <span><strong>${g.inventarioUnico.length}</strong> medio(s) único(s)</span>
+              </div>
+              <div class="inv-box">
+                ${g.inventarioUnico.length > 0 ? `
+                  <div class="inv-chips">
+                    ${g.inventarioUnico.map(it => `
+                      <div class="inv-chip">
+                        <span class="inv-chip-type">${escapeHtml(it.tipoTexto)}</span>
+                        <strong>${escapeHtml(it.nombre)}</strong>
+                        <span class="inv-chip-src">(${escapeHtml(it.origenTexto)}${it.menciones > 1 ? ` · ${it.menciones} menciones` : ""})</span>
+                      </div>
+                    `).join("")}
+                  </div>
+                ` : `
+                  <div class="subtext" style="color:#92400e;">No se identificaron nombres de medios propios distintos al nombre del titular.</div>
+                `}
+              </div>
+            </div>
+
+            <!-- BLOQUE 2: RESPALDO EN PREINSCRIPCIÓN (T19) -->
+            <div class="p-section">
+              <div class="p-section-title">
+                <span>2. Declaración en Preinscripción (T19)</span>
+                ${g.provId ? `<span class="mono">T19 #${escapeHtml(g.provId)}</span>` : ""}
+              </div>
+              ${g.isMatched ? `
+                <div class="preinsc-box">
+                  <div><strong>Nombre de Fantasía / Medio en T19:</strong> ${g.fantasia ? escapeHtml(g.fantasia) : '<span style="color:#92400e;">No declaró nombre de fantasía en T19</span>'}</div>
+                  ${g.docTitularidad ? `<div class="subtext"><strong>Doc. Titularidad:</strong> ${escapeHtml(g.docTitularidad)}</div>` : ""}
+                  ${g.docRegistro ? `<div class="subtext"><strong>Registro / Media Kit:</strong> ${escapeHtml(g.docRegistro)}</div>` : ""}
+                  ${g.mediosUnicos.length > 0 && g.fantasia ? `
+                    <div style="margin-top:4px;">
+                      ${g.coincidenciasPreinscCot.length > 0
+                        ? `<span class="badge b-ok">Coincide con lo cotizado en T20</span>`
+                        : `<span class="badge b-warn">Denominación distinta entre T19 y T20</span>`}
+                    </div>
+                  ` : ""}
+                </div>
+              ` : `
+                <div class="preinsc-box empty">
+                  Sin trámite de Preinscripción (T19) en la base cargada para este CUIT.
+                </div>
+              `}
+            </div>
+
+            <!-- BLOQUE 3: COTIZACIONES PRESENTADAS EN T20 -->
+            <div class="p-section">
+              <div class="p-section-title">
+                <span>3. Cotizaciones presentadas (T20)</span>
+                <span>
+                  <strong>${g.mediosUnicos.length}</strong> presentación(es) agrupada(s)
+                  ${g.duplicadosOmitidos > 0 ? ` · <span class="dup-pill" title="Se agruparon presentaciones repetidas con igual medio/formato">${g.duplicadosOmitidos} repetida(s) consolidada(s)</span>` : ""}
+                </span>
+              </div>
+
+              ${repetidoConPresentante ? `
+                <div style="margin-bottom:6px;"><span class="badge b-warn">Atención: cargó su propio nombre como denominación del medio</span></div>
+              ` : ""}
+
+              ${g.mediosUnicos.length === 0 ? `
+                <div class="subtext" style="padding:6px 0;">Aún no presentó cotizaciones (Trámite 20) en el archivo cargado.</div>
+              ` : g.mediosUnicos.map(m => `
+                <div class="medio-group">
+                  <div class="medio-group-head">
+                    <div>
+                      <span class="badge b-green">${escapeHtml(m.tipo_producto)}</span>
+                      <span class="denom-title" style="margin-left:6px;">${escapeHtml(m.denominacion)}</span>
+                    </div>
+                    <span class="subtext">${m.formatosUnicos.length} formato(s) único(s)</span>
+                  </div>
+                  ${m.coberturaTexto ? `<div class="subtext"><strong>Cobertura / URL:</strong> ${escapeHtml(m.coberturaTexto)}</div>` : ""}
+
+                  <ul class="fmt-list">
+                    ${m.formatosUnicos.map(f => `
+                      <li class="fmt-row">
+                        <div class="fmt-row-top">
+                          <div>
+                            <strong>Formato / Especificación:</strong> ${escapeHtml(f.formato)}
+                            ${f.tarifa ? ` · <strong>Tarifa:</strong> ${escapeHtml(f.tarifa)}` : ""}
+                          </div>
+                          <div>
+                            ${f.occurrences.length > 1
+                              ? `<span class="dup-pill" title="Presentado ${f.occurrences.length} veces con los mismos datos">Presentado ${f.occurrences.length} veces (unificado)</span>`
+                              : ""}
+                            <span class="mono" style="font-size:0.74rem; margin-left:4px;">
+                              ${f.occurrences.map(o => `#${o.id} (${escapeHtml(o.estado)})`).join(", ")}
+                            </span>
+                          </div>
+                        </div>
+                        ${f.detalle ? `<div class="subtext">${escapeHtml(f.detalle)}</div>` : ""}
+                        ${f.tarifario ? `<div class="subtext">Tarifario adjunto: ${escapeHtml(f.tarifario)}</div>` : ""}
+                      </li>
+                    `).join("")}
+                  </ul>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+        }).join("")}
+      </div>
+    `;
+  } else if (currentTab === "padron") {
+    const q = document.getElementById("fSearch").value.trim().toLowerCase();
+    const matchFilter = document.getElementById("fMatch").value;
+    const cotCuits = new Set(state.cot.map(c => cleanCuit(c.cuit)));
+    const pRows = state.prov.filter(p => {
+      if (matchFilter === "UPDATED" && !p.actualizado_por_tramite) return false;
+      if (!q) return true;
+      return [p.cuit, p.nombre_legal, p.nombre_fantasia, p.estado, p.departamento, p.provincia, p.email].join(" ").toLowerCase().includes(q);
+    });
+    view.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID Origen</th>
+              <th>CUIT</th>
+              <th>Tipo</th>
+              <th>Razón Social / Nombre Vigente</th>
+              <th>Nombre de Fantasía</th>
+              <th>Contacto / Ubicación</th>
+              <th>Estado y Vigencia</th>
+              <th>¿Cotizó en T20?</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${pRows.map(p => {
+              const c = cleanCuit(p.cuit);
+              const hasCot = cotCuits.has(c);
+              return `
+                <tr>
+                  <td class="mono">#${p.id}</td>
+                  <td class="mono">${escapeHtml(c)}</td>
+                  <td>${escapeHtml(p.tipo_entidad)}</td>
+                  <td>
+                    <strong>${escapeHtml(p.nombre_legal)}</strong>
+                    ${p.actualizado_por_tramite ? `<div><span class="badge b-purple">Reemplazado por Actualización #${escapeHtml(p.actualizado_por_tramite.tramite_id)} (${escapeHtml(p.actualizado_por_tramite.fecha)})</span></div>` : ""}
+                  </td>
+                  <td>${escapeHtml(p.nombre_fantasia || "-")}</td>
+                  <td>
+                    <div>${escapeHtml([p.departamento, p.provincia].filter(Boolean).join(", "))}</div>
+                    <div class="subtext">${escapeHtml([p.email, p.telefono].filter(Boolean).join(" · "))}</div>
+                  </td>
+                  <td><span class="badge ${String(p.estado).toLowerCase().includes("inscrito") ? "b-ok" : "b-warn"}">${escapeHtml(p.estado)}</span></td>
+                  <td><span class="badge ${hasCot ? "b-ok" : "b-info"}">${hasCot ? "Sí" : "Aún no"}</span></td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else if (currentTab === "historial") {
+    if (!state.updatesLog.length) {
+      view.innerHTML = `
+        <p class="subtext" style="padding:20px 0;">
+          Todavía no se cargaron trámites de <strong>Actualización de Datos de Proveedores</strong>. Usá el botón violeta <em>"2. Actualización de Datos (.xlsx/.csv)"</em> para detectar qué proveedores están actualizando sus datos por CUIT y reemplazar sus registros automáticamente.
+        </p>`;
+      return;
+    }
+    const q = document.getElementById("fSearch").value.trim().toLowerCase();
+    const logs = state.updatesLog.filter(l => {
+      if (!q) return true;
+      return [l.cuit, l.proveedor, l.tramite_id, l.accion, l.resumen_cambios].join(" ").toLowerCase().includes(q);
+    });
+    view.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Trámite Act.</th>
+              <th>CUIT Detectado</th>
+              <th>Proveedor</th>
+              <th>Resultado del Reemplazo</th>
+              <th>Campos Modificados (Antes → Ahora)</th>
+              <th>Fecha de Carga</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${logs.map(l => `
+              <tr>
+                <td class="mono">#${escapeHtml(l.tramite_id)}</td>
+                <td class="mono">${escapeHtml(l.cuit)}</td>
+                <td><strong>${escapeHtml(l.proveedor)}</strong><div class="subtext">Estado trámite: ${escapeHtml(l.estado_tramite)}</div></td>
+                <td>
+                  <span class="badge ${l.accion === "REEMPLAZADO" ? "b-purple" : (l.accion === "ALTA_NUEVA" ? "b-ok" : "b-warn")}">
+                    ${escapeHtml(l.accion)}
+                  </span>
+                </td>
+                <td>
+                  ${l.cambios && l.cambios.length
+                    ? l.cambios.map(ch => `<div class="diff-box"><strong>${escapeHtml(ch.campo)}:</strong> <span style="text-decoration:line-through;color:#64748b;">${escapeHtml(ch.antes || "(vacío)")}</span> → <strong>${escapeHtml(ch.despues || "(vacío)")}</strong></div>`).join("")
+                    : `<span class="subtext">${escapeHtml(l.resumen_cambios || "Sin diferencias detectadas en campos principales")}</span>`}
+                </td>
+                <td class="subtext">${escapeHtml(l.fecha_proceso)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else {
+    const withIssues = rows.filter(r => r.issues.length > 0);
+    view.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID Cot.</th>
+              <th>CUIT</th>
+              <th>Medio</th>
+              <th>Denominación Declarada</th>
+              <th>Formato</th>
+              <th>Observaciones de Auditoría</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${withIssues.map(r => `
+              <tr>
+                <td class="mono">#${r.id}</td>
+                <td class="mono">${escapeHtml(r.cuit)}</td>
+                <td><span class="badge b-green">${escapeHtml(r.tipo_producto)}</span></td>
+                <td><strong>${escapeHtml(r.denominacion || "-")}</strong></td>
+                <td>${escapeHtml(r.formato || "-")}</td>
+                <td>${r.issues.map(i => `<span class="badge b-warn" style="margin:2px;">${escapeHtml(i)}</span>`).join("")}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+}
+
+function diffProviderRecords(oldRec, newRec) {
+  const fields = [
+    ["nombre_legal", "Razón Social / Nombre"],
+    ["nombre_fantasia", "Nombre de Fantasía"],
+    ["tipo_entidad", "Tipo de Persona"],
+    ["email", "Correo Electrónico"],
+    ["telefono", "Teléfono"],
+    ["provincia", "Provincia"],
+    ["departamento", "Departamento / Localidad"],
+    ["domicilio", "Domicilio"],
+    ["cbu", "CBU / Alias"]
+  ];
+  const changes = [];
+  for (const [key, label] of fields) {
+    const vOld = String(oldRec[key] || "").trim();
+    const vNew = String(newRec[key] || "").trim();
+    if (vNew && vOld.toLowerCase() !== vNew.toLowerCase()) {
+      changes.push({ campo: label, antes: vOld, despues: vNew });
+    }
+  }
+  return changes;
+}
+
+function handleSpreadsheetUpload(file, targetKind) {
+  const mode = document.querySelector('input[name="loadMode"]:checked').value;
+  const isCsv = file.name.toLowerCase().endsWith(".csv");
+
+  if (!isCsv && typeof XLSX === "undefined") {
+    showToast("No se pudo cargar la librería de Excel (sin conexión a internet). Guardá la planilla como .CSV desde Excel/Sheets y subila nuevamente.", true);
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      let raw = [];
+      if (typeof XLSX !== "undefined") {
+        const wb = XLSX.read(new Uint8Array(ev.target.result), { type: "array" });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        raw = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+      } else {
+        const decoder = new TextDecoder("utf-8");
+        raw = parseCsvFallback(decoder.decode(new Uint8Array(ev.target.result)));
+      }
+
+      const hIdx = raw.findIndex(r => {
+        const norm = r.map(normalizeHeader);
+        const hasId = norm.some(c => c === "id" || c === "id tramite" || c === "nro tramite" || c === "numero");
+        const hasContext = norm.some(c =>
+          c.includes("presentante") || c.includes("estado") || c.includes("cuit") || c.includes("fecha") || c.includes("razon social")
+        );
+        return hasId && hasContext;
+      });
+
+      if (hIdx === -1) {
+        showToast("Error: no se detectó la fila de encabezados en el archivo (se esperaba columna ID + Presentante/Estado/CUIT).", true);
+        return;
+      }
+
+      const headerRow = raw[hIdx] || [];
+      const nextRow = raw[hIdx + 1] || [];
+      const nextFirstCell = String(nextRow[0] || "").trim();
+      const hasSubHeader = nextRow.length > 0 && !/^\d+$/.test(nextFirstCell);
+      const subHeaderRow = hasSubHeader ? nextRow : [];
+      const dataStartIdx = hasSubHeader ? hIdx + 2 : hIdx + 1;
+
+      const colFinder = buildColFinder(headerRow, subHeaderRow);
+      const idxMap = {
+        id: colFinder([/^id$/, /^id tramite$/, /^nro/, /^numero$/], 0),
+        presentante: colFinder([/presentante/, /solicitante/, /ciudadano/], 3),
+        estado: colFinder([/^estado$/, /estado del tramite/], 4),
+        ultimaMod: colFinder([/ultima modificacion/, /fecha de modificacion/, /modificacion/], 5),
+        fechaCreacion: colFinder([/fecha de creacion/, /creacion/, /^fecha$/], 6)
+      };
+
+      const records = raw.slice(dataStartIdx).filter(r => String(r[idxMap.id] || "").trim() !== "");
+
+      if (!records.length) {
+        showToast("El archivo se leyó correctamente pero no contiene filas de trámites debajo de los encabezados.", true);
+        return;
+      }
+
+      if (targetKind === "prov") {
+        const incoming = records.map(r => {
+          const parsed = parseProviderRow(r, colFinder, idxMap);
+          parsed.actualizado_por_tramite = null;
+          return parsed;
+        });
+
+        if (mode === "replace") {
+          state.prov = incoming;
+        } else {
+          const map = new Map(state.prov.map(item => [String(item.id), item]));
+          incoming.forEach(item => {
+            const prev = map.get(String(item.id));
+            if (prev && prev.actualizado_por_tramite) {
+              map.set(String(item.id), { ...prev, estado: item.estado, ultima_mod: item.ultima_mod });
+            } else {
+              map.set(String(item.id), item);
+            }
+          });
+          state.prov = [...map.values()];
+        }
+        state.updatedAt = new Date().toLocaleString("es-AR");
+        saveState();
+        render();
+        showToast(`Preinscripción (T19) cargada: ${incoming.length} filas procesadas. Total en padrón: ${state.prov.length}.`);
+      } else if (targetKind === "upd") {
+        const incomingUpdates = records.map(r => parseProviderRow(r, colFinder, idxMap));
+        let reemplazados = 0;
+        let altasNuevas = 0;
+        let omitidosSinCuit = 0;
+        const nowStr = new Date().toLocaleString("es-AR");
+
+        incomingUpdates.forEach(upd => {
+          if (!upd.cuit) {
+            omitidosSinCuit++;
+            return;
+          }
+
+          const matchingIndices = [];
+          state.prov.forEach((p, idx) => {
+            if (cleanCuit(p.cuit) === upd.cuit) matchingIndices.push(idx);
+          });
+
+          const metaUpdate = {
+            tramite_id: upd.id,
+            estado_tramite: upd.estado,
+            fecha: upd.ultima_mod || nowStr
+          };
+
+          if (matchingIndices.length > 0) {
+            const refOld = state.prov[matchingIndices[0]];
+            const cambios = diffProviderRecords(refOld, upd);
+
+            matchingIndices.forEach(idx => {
+              const old = state.prov[idx];
+              const estadoVigente = String(old.estado).toLowerCase().includes("inscrito")
+                ? old.estado
+                : (upd.estado || old.estado);
+
+              state.prov[idx] = {
+                ...old,
+                tipo_entidad: upd.tipo_entidad || old.tipo_entidad,
+                nombre_legal: upd.nombre_legal || old.nombre_legal,
+                nombre_fantasia: upd.nombre_fantasia || old.nombre_fantasia,
+                provincia: upd.provincia || old.provincia,
+                departamento: upd.departamento || old.departamento,
+                email: upd.email || old.email,
+                telefono: upd.telefono || old.telefono,
+                domicilio: upd.domicilio || old.domicilio,
+                cbu: upd.cbu || old.cbu,
+                estado: estadoVigente,
+                ultima_mod: upd.ultima_mod || old.ultima_mod,
+                actualizado_por_tramite: metaUpdate
+              };
+            });
+
+            reemplazados++;
+            state.updatesLog = state.updatesLog.filter(x => String(x.tramite_id) !== String(upd.id));
+            state.updatesLog.unshift({
+              tramite_id: upd.id,
+              cuit: upd.cuit,
+              proveedor: upd.nombre_legal || refOld.nombre_legal,
+              estado_tramite: upd.estado,
+              accion: "REEMPLAZADO",
+              cambios,
+              resumen_cambios: cambios.length ? `${cambios.length} campo(s) actualizado(s)` : "Datos confirmados sin cambios",
+              fecha_proceso: nowStr
+            });
+          } else {
+            state.prov.unshift({
+              ...upd,
+              actualizado_por_tramite: metaUpdate
+            });
+            altasNuevas++;
+            state.updatesLog = state.updatesLog.filter(x => String(x.tramite_id) !== String(upd.id));
+            state.updatesLog.unshift({
+              tramite_id: upd.id,
+              cuit: upd.cuit,
+              proveedor: upd.nombre_legal,
+              estado_tramite: upd.estado,
+              accion: "ALTA_NUEVA",
+              cambios: [],
+              resumen_cambios: "CUIT no estaba en la muestra inicial; incorporado al padrón vigente",
+              fecha_proceso: nowStr
+            });
+          }
+        });
+
+        state.updatedAt = nowStr;
+        saveState();
+        render();
+        showToast(
+          `Actualización de Datos procesada (${incomingUpdates.length} trámites): ` +
+          `${reemplazados} proveedor(es) detectado(s) y reemplazado(s) en el padrón, ` +
+          `${altasNuevas} incorporado(s) como nuevos${omitidosSinCuit ? `, ${omitidosSinCuit} sin CUIT` : ""}.`
+        );
+      } else {
+        // COTIZACIÓN (Trámite 20)
+        const incoming = records.map(r => {
+          const tipoProd = String(r[7] || "").trim();
+          let denominacion = "";
+          let formato = "";
+          let cobertura = "";
+          let tarifa = "";
+          let detalle = "";
+
+          if (tipoProd === "Productora de Contenidos") {
+            denominacion = String(r[42] || "").trim();
+            const medioEmite = String(r[44] || "").trim();
+            formato = medioEmite ? `Programa en: ${medioEmite}` : "Programa";
+            cobertura = String(r[48] || "").trim();
+            tarifa = String(r[43] || "").trim();
+            detalle = [r[45], r[47] ? `Temática: ${r[47]}` : ""].filter(Boolean).join(" | ");
+          } else if (tipoProd === "Sitio Web") {
+            denominacion = String(r[8] || "").trim();
+            formato = [r[26], r[28], r[27] ? `(${r[27]})` : ""].filter(Boolean).join(" | ");
+            cobertura = String(r[34] || "").trim();
+            tarifa = String(r[40] || r[41] || "").trim();
+            detalle = r[30] ? `Tráfico mensual: ${r[30]}` : "";
+          } else if (tipoProd.includes("Gráfica") || tipoProd.includes("Diario") || tipoProd.includes("Revista")) {
+            denominacion = String(r[13] || r[8] || "").trim();
+            formato = [r[15], r[17], r[16] ? `(${r[16]})` : ""].filter(Boolean).join(" | ");
+            cobertura = String(r[14] || "").trim();
+            tarifa = String(r[37] || r[38] || r[39] || "").trim();
+            detalle = r[18] ? `Tirada: ${r[18]}` : "";
+          } else if (tipoProd.includes("Vía Pública")) {
+            denominacion = String(r[8] || r[20] || "").trim();
+            formato = [r[20], r[22], r[21]].filter(Boolean).join(" | ");
+            cobertura = String(r[21] || "").trim();
+            tarifa = String(r[40] || r[41] || "").trim();
+            detalle = r[24] ? `Tráfico: ${r[24]}` : "";
+          } else {
+            denominacion = String(r[8] || "").trim();
+            formato = [r[31], r[12]].filter(Boolean).join(" | ") || "Tanda / Espacio";
+            cobertura = String(r[10] || "").trim();
+            tarifa = r[35] ? `$${r[35]} / seg` : String(r[40] || r[41] || "").trim();
+            detalle = r[11] ? `Audiencia: ${r[11]}` : "";
+          }
+
+          return {
+            id: Number(r[idxMap.id]) || String(r[idxMap.id]).trim(),
+            cuit: cleanCuit(r[idxMap.presentante]),
+            presentante: String(r[idxMap.presentante] || "").trim(),
+            estado: String(r[idxMap.estado] || "").trim(),
+            fecha_creacion: String(r[idxMap.fechaCreacion] || "").trim(),
+            ultima_mod: String(r[idxMap.ultimaMod] || "").trim(),
+            tipo_producto: tipoProd,
+            denominacion,
+            formato,
+            cobertura,
+            tarifa,
+            detalle_extra: detalle,
+            tarifario: String(r[50] || "").trim()
+          };
+        });
+
+        if (mode === "replace") {
+          state.cot = incoming;
+        } else {
+          const map = new Map(state.cot.map(item => [String(item.id), item]));
+          incoming.forEach(item => map.set(String(item.id), item));
+          state.cot = [...map.values()];
+        }
+        state.updatedAt = new Date().toLocaleString("es-AR");
+        saveState();
+        render();
+        showToast(`Cotizaciones (T20) cargadas: ${incoming.length} filas procesadas. Total en base: ${state.cot.length}.`);
+      }
+    } catch (err) {
+      console.error(err);
+      showToast("No se pudo procesar el archivo (" + err.message + "). Verificá que sea una exportación válida (.xlsx o .csv) de Mi Entre Ríos.", true);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// Events
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentTab = btn.dataset.tab;
+    render();
+  });
+});
+
+["fSearch", "fMedio", "fMatch", "fEstado"].forEach(id => {
+  document.getElementById(id).addEventListener("input", render);
+  document.getElementById(id).addEventListener("change", render);
+});
+
+document.getElementById("inProv").addEventListener("change", e => {
+  if (e.target.files[0]) handleSpreadsheetUpload(e.target.files[0], "prov");
+  e.target.value = "";
+});
+
+document.getElementById("inUpd").addEventListener("change", e => {
+  if (e.target.files[0]) handleSpreadsheetUpload(e.target.files[0], "upd");
+  e.target.value = "";
+});
+
+document.getElementById("inCot").addEventListener("change", e => {
+  if (e.target.files[0]) handleSpreadsheetUpload(e.target.files[0], "cot");
+  e.target.value = "";
+});
+
+document.getElementById("btnExportCsv").addEventListener("click", () => {
+  const rows = applyFilters(getEnrichedCotizaciones());
+  const headers = [
+    "cuit", "proveedor_vigente", "nombre_fantasia", "estado_padron",
+    "actualizado_por_tramite", "tipo_medio", "denominacion_especifica",
+    "formato_y_nombre", "tarifa", "cobertura", "id_cotizacion", "estado_cotizacion"
+  ];
+  const csvLines = [
+    headers.join(";"),
+    ...rows.map(r => [
+      r.cuit,
+      `"${(r.prov_nombre || "").replace(/"/g, '""')}"`,
+      `"${(r.prov_fantasia || "").replace(/"/g, '""')}"`,
+      `"${(r.prov_estado || "").replace(/"/g, '""')}"`,
+      r.updInfo ? `SI (#${r.updInfo.tramite_id})` : "NO",
+      `"${(r.tipo_producto || "").replace(/"/g, '""')}"`,
+      `"${(r.denominacion || "").replace(/"/g, '""')}"`,
+      `"${(r.formato || "").replace(/"/g, '""')}"`,
+      `"${(r.tarifa || "").replace(/"/g, '""')}"`,
+      `"${(r.cobertura || "").replace(/"/g, '""')}"`,
+      r.id,
+      `"${(r.estado || "").replace(/"/g, '""')}"`
+    ].join(";"))
+  ];
+  const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `pauta_proveedores_medios_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById("btnBackupJson").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `respaldo_pauta_mientrerios_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById("inJson").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (!Array.isArray(parsed.prov) || !Array.isArray(parsed.cot)) throw new Error("Formato inválido");
+      state = {
+        prov: parsed.prov,
+        cot: parsed.cot,
+        updatesLog: Array.isArray(parsed.updatesLog) ? parsed.updatesLog : [],
+        updatedAt: parsed.updatedAt || new Date().toLocaleString("es-AR")
+      };
+      saveState();
+      render();
+      showToast(`Respaldo restaurado: ${state.prov.length} proveedores, ${state.cot.length} cotizaciones y ${state.updatesLog.length} actualizaciones.`);
+    } catch (err) {
+      showToast("El archivo .json seleccionado no corresponde a un respaldo válido.", true);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+document.getElementById("btnReset").addEventListener("click", () => {
+  state = {
+    prov: JSON.parse(JSON.stringify(DEFAULT_PROV)),
+    cot: JSON.parse(JSON.stringify(DEFAULT_COT)),
+    updatesLog: [],
+    updatedAt: "Datos iniciales de prueba"
+  };
+  saveState();
+  render();
+  showToast("Se restauraron los datos iniciales de prueba.");
+});
+
+loadState();
+saveState();
+render();
+</script>
+</body>
+</html>
